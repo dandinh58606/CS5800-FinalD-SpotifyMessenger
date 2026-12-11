@@ -42,6 +42,12 @@ public class FriendActivityStrategy implements RecommendationStrategy {
                 if (recommendations.size() >= limit) {
                     return recommendations;
                 }
+                SongUser originalSender = friendMsg.getSender();
+                if (originalSender.getUsername().equalsIgnoreCase(targetUser.getUsername())
+                        || mediator.isBlocked(targetUser, originalSender)
+                        || mediator.isBlocked(originalSender, targetUser)) {
+                    continue;
+                }
                 SongTrack track = friendMsg.getSong();
                 if (!alreadyHeardTrackIds.contains(track.getTrackId())
                         && !recommendations.contains(track)) {
