@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-public class ChatHistory {
+public class ChatHistory implements IterableBySongUser{
     private final List<SongMessage> messages = new ArrayList<>();
     private final Deque<ChatHistoryMemento> undoStack = new ArrayDeque<>();
     private String lastSentMessageId;
@@ -71,5 +71,10 @@ public class ChatHistory {
             messages.add(msg.copy());
         }
         this.lastSentMessageId = memento.getLastSentMessageId();
+    }
+
+    @Override
+    public SongMessageIterator iterator(SongUser participant) {
+        return new ConversationSongIterator(getVisibleMessages(), participant);
     }
 }

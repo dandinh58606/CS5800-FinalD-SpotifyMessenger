@@ -1,7 +1,7 @@
 import java.util.Collections;
 import java.util.List;
 
-public class SongUser {
+public class SongUser implements IterableBySongUser{
     private final String username;
     private final SongChatMediator mediator;
     private final ChatHistory history = new ChatHistory();
@@ -51,5 +51,10 @@ public class SongUser {
 
     public void markSongUnsent(String messageId) {
         history.markMessageUnsent(messageId);
+    }
+
+    @Override
+    public SongMessageIterator iterator(SongUser participant) {
+        return history.iterator(participant);
     }
 }
