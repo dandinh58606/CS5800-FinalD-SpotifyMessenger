@@ -1,0 +1,60 @@
+@startuml SpotifyCacheAdapter
+skinparam classAttributeIconSize 0
+
+class SongTrack {
+    - trackId : String
+    - title : String
+    - artist : String
+    - album : String
+    - genre : String
+    - durationMs : int
+    - spotifyUri : String
+    + getTrackId() : String
+    + getTitle() : String
+    + getArtist() : String
+    + getAlbum() : String
+    + getGenre() : String
+    + getDurationMs() : int
+    + getSpotifyUri() : String
+    + toDisplayString() : String
+}
+
+interface SongCatalogClient {
+    + searchTrackById(trackId: String) : SongTrack
+    + searchTracksByQuery(query: String) : List<SongTrack>
+    + getCatalogTracks() : List<SongTrack>
+    + isAvailable() : boolean
+}
+
+class SpotifyApiAdapter {
+    - appClientId : String
+    - appClientSecret : String
+    - accessToken : String
+    - available : boolean
+    + searchTrackById(trackId: String) : SongTrack
+    + searchTracksByQuery(query: String) : List<SongTrack>
+    + getCatalogTracks() : List<SongTrack>
+    + isAvailable() : boolean
+    - ensureAppToken() : void
+    - mapJsonToSongTrack(rawTrackJson: String) : SongTrack
+}
+
+class CachingSongProxy {
+    - realCatalog : SongCatalogClient
+    - trackCache : Map<String, SongTrack>
+    - enabled : boolean
+    + searchTrackById(trackId: String) : SongTrack
+    + searchTracksByQuery(query: String) : List<SongTrack>
+    + getCatalogTracks() : List<SongTrack>
+    + isAvailable() : boolean
+    + setEnabled(enabled: boolean) : void
+    - refreshCache() : void
+}
+
+SongCatalogClient <|.. SpotifyApiAdapter
+SongCatalogClient <|.. CachingSongProxy
+CachingSongProxy --> SongCatalogClient : delegates on cache miss
+SpotifyApiAdapter ..> SongTrack : adapts Spotify JSON SongTrack object
+CachingSongProxy o-- "*" SongTrack : caches individual tracks
+
+@enduml

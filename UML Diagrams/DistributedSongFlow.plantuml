@@ -1,0 +1,34 @@
+@startuml DistributedSongChatFlow
+actor "Client / Driver" as Client
+participant "SongChatRestController\n(Your REST API)" as API
+participant "CachingSongProxy" as Proxy
+participant "SpotifyApiAdapter" as Adapter
+participant "Spotify Web API\n(Public API)" as Spotify
+participant "SongChatRoomMediator" as Mediator
+queue "Apache Kafka\n(song-chat-events)" as Kafka
+participant "SongChatEventConsumer\n& UserNotificationListener" as Consumer
+
+== 1. Song Lookup (Proxy + Adapter + Public API) ==
+Client -> API : GET /api/songs/search?q=bohemian
+API -> Proxy : searchTracksByQuery("bohemian")
+alt Cache Miss
+    Proxy -> Adapter : searchTracksByQuery("bohemian")
+    Adapter -> Spotify : GET /v1/search?q=bohemian&type=track
+    Spotify --> Adapter : Raw Spotify JSON
+    Adapter --> Proxy : List<SongTrack>
+    Proxy -> Proxy : Cache individual SongTracks
+end
+Proxy --> API : List<SongTrack>
+API --> Client : 200 OK (SongTrack list)
+
+== 2. Sharing a Song (Mediator + Memento + Kafka) ==
+Client -> API : POST /api/chat/send (Alice -> Bob, trackId)
+API -> Mediator : sendSong(alice, [bob], song, caption)
+Mediator -> Mediator : Check block list & save ChatHistoryMemento
+Mediator -> Kafka : Publish SongSharedEvent
+API --> Client : 202 Accepted
+
+Kafka -> Consumer : Consume SongSharedEvent
+Consumer -> Consumer : Update Bob's ChatHistory & notify Observer
+
+@enduml

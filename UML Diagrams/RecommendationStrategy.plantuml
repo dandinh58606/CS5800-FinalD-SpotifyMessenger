@@ -1,0 +1,41 @@
+@startuml RecommendationStrategy
+skinparam classAttributeIconSize 0
+
+interface RecommendationStrategy {
+    + recommend(targetUser: SongUser, catalog: List<SongTrack>, history: List<SongMessage>, limit: int) : List<SongTrack>
+    + getStrategyName() : String
+}
+
+class GenreAffinityStrategy {
+    + recommend(targetUser: SongUser, catalog: List<SongTrack>, history: List<SongMessage>, limit: int) : List<SongTrack>
+    + getStrategyName() : String
+    - extractPreferredGenres(targetUser: SongUser, history: List<SongMessage>) : Set<String>
+}
+
+class FriendActivityStrategy {
+    - mediator : SongChatMediator
+    + FriendActivityStrategy(mediator: SongChatMediator)
+    + recommend(targetUser: SongUser, catalog: List<SongTrack>, history: List<SongMessage>, limit: int) : List<SongTrack>
+    + getStrategyName() : String
+}
+
+class SongRecommendationService {
+    - catalogClient : SongCatalogClient
+    - strategy : RecommendationStrategy
+    - observers : List<SongChatObserver>
+    + SongRecommendationService(catalogClient: SongCatalogClient, initialStrategy: RecommendationStrategy)
+    + setStrategy(strategy: RecommendationStrategy) : void
+    + getStrategy() : RecommendationStrategy
+    + addObserver(observer: SongChatObserver) : void
+    + generateRecommendations(user: SongUser, limit: int) : List<SongTrack>
+}
+
+RecommendationStrategy <|.. GenreAffinityStrategy
+RecommendationStrategy <|.. FriendActivityStrategy
+SongRecommendationService o-- "1" RecommendationStrategy : delegates algorithm to
+SongRecommendationService --> SongCatalogClient : fetches candidate tracks
+FriendActivityStrategy --> SongChatMediator : checks blocked users
+SongRecommendationService ..> SongUser : inspects user history
+SongRecommendationService ..> SongTrack : returns ranked picks
+
+@enduml

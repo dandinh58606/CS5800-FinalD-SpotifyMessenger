@@ -1,0 +1,88 @@
+@startuml SongChatMediatorAndMemento
+skinparam classAttributeIconSize 0
+
+class SongMessage {
+    - messageId : String
+    - sender : SongUser
+    - recipients : List<SongUser>
+    - song : SongTrack
+    - caption : String
+    - timestamp : Instant
+    - unsent : boolean
+    + getMessageId() : String
+    + getSender() : SongUser
+    + getRecipients() : List<SongUser>
+    + getSong() : SongTrack
+    + getCaption() : String
+    + getTimestamp() : Instant
+    + isUnsent() : boolean
+    + markUnsent() : void
+    + toDisplayString() : String
+}
+
+class ChatHistoryMemento {
+    - savedMessages : List<SongMessage>
+    - snapshotTime : Instant
+    + getSavedMessages() : List<SongMessage>
+    + getSnapshotTime() : Instant
+}
+
+class ChatHistory {
+    - messages : List<SongMessage>
+    - undoStack : Deque<ChatHistoryMemento>
+    + addMessage(message: SongMessage) : void
+    + markMessageUnsent(messageId: String) : boolean
+    + getVisibleMessages() : List<SongMessage>
+    + getAllMessages() : List<SongMessage>
+    + saveMemento() : ChatHistoryMemento
+    + restore(memento: ChatHistoryMemento) : void
+}
+
+interface SongChatMediator {
+    + registerUser(user: SongUser) : void
+    + unregisterUser(user: SongUser) : void
+    + sendSong(sender: SongUser, recipients: List<SongUser>, song: SongTrack, caption: String) : void
+    + unsendLastSong(sender: SongUser) : void
+    + blockUser(blocker: SongUser, blocked: SongUser) : void
+    + unblockUser(blocker: SongUser, blocked: SongUser) : void
+    + isBlocked(blocker: SongUser, candidate: SongUser) : boolean
+}
+
+class SongChatRoomMediator {
+    - users : Map<String, SongUser>
+    - blockedByUser : Map<String, Set<String>>
+    - observers : List<SongChatObserver>
+    + registerUser(user: SongUser) : void
+    + unregisterUser(user: SongUser) : void
+    + addObserver(observer: SongChatObserver) : void
+    + sendSong(sender: SongUser, recipients: List<SongUser>, song: SongTrack, caption: String) : void
+    + unsendLastSong(sender: SongUser) : void
+    + blockUser(blocker: SongUser, blocked: SongUser) : void
+    + unblockUser(blocker: SongUser, blocked: SongUser) : void
+    + isBlocked(blocker: SongUser, candidate: SongUser) : boolean
+}
+
+class SongUser {
+    - username : String
+    - mediator : SongChatMediator
+    - history : ChatHistory
+    + getUsername() : String
+    + getHistory() : ChatHistory
+    + shareSong(recipient: SongUser, song: SongTrack, caption: String) : void
+    + shareSong(recipients: List<SongUser>, song: SongTrack, caption: String) : void
+    + unsendLastSong() : void
+    + blockUser(target: SongUser) : void
+    + unblockUser(target: SongUser) : void
+    + receiveSong(message: SongMessage) : void
+    + markSongUnsent(messageId: String) : void
+}
+
+SongChatMediator <|.. SongChatRoomMediator
+SongChatRoomMediator o-- "*" SongUser : mediates
+SongUser --> SongChatMediator : communicates via
+SongUser *-- "1" ChatHistory : owns
+ChatHistory o-- "*" SongMessage : stores
+ChatHistory ..> ChatHistoryMemento : creates / restores
+SongChatRoomMediator ..> SongMessage : routes & marks unsent
+
+@enduml
