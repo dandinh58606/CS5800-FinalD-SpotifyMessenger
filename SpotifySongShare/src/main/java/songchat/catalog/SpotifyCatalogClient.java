@@ -6,16 +6,18 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+Addimport java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 
 /**
  * Adapter that connects to the Spotify Web API and translates responses into SongTrack objects.
- * Automatically falls back to SampleSongLibrary when API credentials are omitted or offline.
+ * Automatically falls back to SampleSongLibrary when API credentials are omitted, timed out, or offline.
  */
 public class SpotifyCatalogClient implements MusicCatalogService {
     private static final String TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
     private static final String API_BASE_URL = "https://api.spotify.com/v1";
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(2);
 
     private final String clientId;
     private final String clientSecret;
@@ -31,7 +33,9 @@ public class SpotifyCatalogClient implements MusicCatalogService {
     public SpotifyCatalogClient(String clientId, String clientSecret) {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
-        this.httpClient = HttpClient.newHttpClient();
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(REQUEST_TIMEOUT)
+                .build();
         this.jsonParser = new SpotifyJsonParser();
         this.fallbackLibrary = new SampleSongLibrary();
     }
@@ -91,6 +95,7 @@ public class SpotifyCatalogClient implements MusicCatalogService {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(API_BASE_URL + "/tracks/" + encodedId))
                     .header("Authorization", "Bearer " + token)
+                    .timeout(REQUEST_TIMEOUT)
                     .GET()
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -110,6 +115,7 @@ public class SpotifyCatalogClient implements MusicCatalogService {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(API_BASE_URL + "/search?q=" + encodedQuery + "&type=track&limit=5"))
                     .header("Authorization", "Bearer " + token)
+                    .timeout(REQUEST_TIMEOUT)
                     .GET()
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -129,6 +135,7 @@ public class SpotifyCatalogClient implements MusicCatalogService {
                 .uri(URI.create(TOKEN_ENDPOINT))
                 .header("Authorization", "Basic " + encodedAuth)
                 .header("Content-Type", "application/x-www-form-urlencoded")
+                .timeout(REQUEST_TIMEOUT)
                 .POST(HttpRequest.BodyPublishers.ofString("grant_type=client_credentials"))
                 .build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
